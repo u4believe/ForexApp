@@ -53,6 +53,24 @@ app.use('/api/user', require('./routes/user'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/market', require('./routes/market'));
 
+// Lightweight DB ping — keeps the Supabase free-tier project from pausing
+// (Supabase pauses after ~7 days without database activity).
+async function pingDatabase() {
+  const { supabase } = require('./db');
+  const { error } = await supabase.from('users').select('id', { head: true, count: 'exact' }).limit(1);
+  if (error) throw error;
+}
+
+app.get('/api/health', async (req, res) => {
+  try {
+    await pingDatabase();
+    res.json({ status: 'ok', db: 'ok', time: new Date().toISOString() });
+  } catch (err) {
+    console.error('Health check DB ping failed:', err.message);
+    res.status(503).json({ status: 'error', db: 'unreachable' });
+  }
+});
+
 // Catch unhandled async route errors (Express 4 doesn't do this automatically)
 app.use((err, req, res, _next) => {
   console.error('Unhandled route error:', err.message);
@@ -89,4 +107,12 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, async () => {
   console.log(`CapitalPip Markets server running on port ${PORT}`);
   await ensureAdminExists();
+
+  // In-process keep-alive: ping Supabase every 12 hours while the server is running.
+  const KEEPALIVE_MS = 12 * 60 * 60 * 1000;
+  const keepAlive = () => pingDatabase()
+    .then(() => console.log('Supabase keep-alive ping OK'))
+    .catch(err => console.error('Supabase keep-alive ping failed:', err.message));
+  keepAlive();
+  setInterval(keepAlive, KEEPALIVE_MS);
 });
