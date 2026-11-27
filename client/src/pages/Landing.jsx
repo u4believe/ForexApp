@@ -935,8 +935,8 @@ export default function Landing() {
                 <ul>
                   <li><a href="mailto:support.capitalpip@gmail.com">support.capitalpip@gmail.com</a></li>
                   <li>
-                    <a href="https://wa.me/15012293767" target="_blank" rel="noopener noreferrer">
-                      WhatsApp: +1 (603) 439-0743
+                    <a href="https://wa.me/18022625046" target="_blank" rel="noopener noreferrer">
+                      WhatsApp: +1 (802) 262-5046
                     </a>
                   </li>
                 </ul>
